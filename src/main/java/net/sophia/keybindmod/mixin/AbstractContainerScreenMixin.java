@@ -6,6 +6,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.util.Util;
+import net.sophia.keybindmod.KeybindReleaseHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.mojang.blaze3d.platform.InputConstants;
 
 @Mixin(AbstractContainerScreen.class)
-public abstract class AbstractContainerScreenMixin {
+public abstract class AbstractContainerScreenMixin implements KeybindReleaseHandler {
     @Unique private final boolean[] keybindmod$held = new boolean[2]; // [0]=attack, [1]=use
 	@Unique private long keybindmod$lastPressTime;
 	@Unique private int keybindmod$lastPressButton = -1;
@@ -63,17 +64,22 @@ public abstract class AbstractContainerScreenMixin {
 		cir.setReturnValue(screen.mouseClicked(createMouseEvent(button, event.modifiers()), doubleClick));
     }
 
-    @Inject(method = "keyReleased", at = @At("HEAD"), cancellable = true) // key pressed 
-    private void onKeyReleased(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        int mappedButton = getMappedButton(event);
+    @Override
+	public boolean keybindmod$onKeyReleased(KeyEvent event) {
+		int mappedButton = getMappedButton(event);
 
-		// create new mouse event using button #
-        if (mappedButton != -1) {
-            keybindmod$held[mappedButton] = false; // you can now press the key again
-            MouseButtonEvent syntheticRelease = createMouseEvent(mappedButton, event.modifiers());
-            cir.setReturnValue(((AbstractContainerScreen<?>) (Object) this).mouseReleased(syntheticRelease));
-        }
-    }
+        // check to see if it's even one of the keybinds
+		if (mappedButton == -1) {
+			return false;
+		}
+
+        // otherwise, create new mouse event using button #
+		keybindmod$held[mappedButton] = false; // you can now press the key again
+		MouseButtonEvent syntheticRelease = createMouseEvent(mappedButton, event.modifiers());
+		((AbstractContainerScreen<?>) (Object) this).mouseReleased(syntheticRelease);
+
+		return true;
+	}
 
     private int getMappedButton(KeyEvent event) {
         Minecraft mc = Minecraft.getInstance();

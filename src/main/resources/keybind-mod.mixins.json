@@ -3,7 +3,8 @@
 	"package": "net.sophia.keybindmod.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"AbstractContainerScreenMixin"
+		"AbstractContainerScreenMixin",
+		"KeyboardHandlerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

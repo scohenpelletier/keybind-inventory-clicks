@@ -1,0 +1,26 @@
+package net.sophia.keybindmod.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.sophia.keybindmod.KeybindReleaseHandler;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(KeyboardHandler.class)
+public abstract class KeyboardHandlerMixin {
+	@WrapOperation(
+		method = "keyPress",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;keyReleased(Lnet/minecraft/client/input/KeyEvent;)Z")
+	)
+
+	private boolean keybindmod$wrapKeyReleased(Screen screen, KeyEvent event, Operation<Boolean> original) {
+		if (screen instanceof KeybindReleaseHandler handler && handler.keybindmod$onKeyReleased(event)) {
+			return true; // we handled it as a mouse release
+		}
+        
+		return original.call(screen, event); // otherwise, run Minecraft's normal keyReleased
+	}
+}
