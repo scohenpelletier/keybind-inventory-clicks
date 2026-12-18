@@ -1,11 +1,13 @@
 package net.sophia.keybindmod.mixin;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.util.Util;
+import net.minecraft.network.chat.Component;
 import net.sophia.keybindmod.KeybindReleaseHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -16,12 +18,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.mojang.blaze3d.platform.InputConstants;
 
 @Mixin(AbstractContainerScreen.class)
-public abstract class AbstractContainerScreenMixin implements KeybindReleaseHandler {
+public abstract class AbstractContainerScreenMixin extends Screen implements KeybindReleaseHandler {
+    protected AbstractContainerScreenMixin(Component title) {
+		super(title);
+	}
+    
     @Unique private final boolean[] keybindmod$held = new boolean[2]; // [0]=attack, [1]=use
 	@Unique private long keybindmod$lastPressTime;
 	@Unique private int keybindmod$lastPressButton = -1;
-    @Unique private double lastX = 0;
-	@Unique private double lastY = 0;
+    @Unique private double keybindmod$lastX = 0;
+	@Unique private double keybindmod$lastY = 0;
 
 
 	@ModifyVariable(method = {"mouseClicked", "mouseReleased", "mouseDragged"}, at = @At("HEAD"), argsOnly = true) // get incoming MouseButtonEvent
@@ -108,9 +114,10 @@ public abstract class AbstractContainerScreenMixin implements KeybindReleaseHand
         return new MouseButtonEvent(mouseX, mouseY, new MouseButtonInfo(mouseButton, modifiers));
     }
 
+    @Override
     public void mouseMoved(double mx, double my) {
-        double dx = mx - lastX;
-        double dy = my - lastY;
+        double dx = mx - keybindmod$lastX;
+        double dy = my - keybindmod$lastY;
 
         var screen = (AbstractContainerScreen<?>) (Object) this;
 
@@ -124,8 +131,8 @@ public abstract class AbstractContainerScreenMixin implements KeybindReleaseHand
         }
 
         // update the last position
-        lastX = mx;
-        lastY = my;
+        keybindmod$lastX = mx;
+        keybindmod$lastY = my;
 
     }
 

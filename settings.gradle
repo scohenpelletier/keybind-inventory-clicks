@@ -10,5 +10,5 @@ pluginManagement {
 }
 
 // Should match your modid
-rootProject.name = 'keybind-mod'
+rootProject.name = 'keybind-inventory-clicks'
 include '1.21.11'

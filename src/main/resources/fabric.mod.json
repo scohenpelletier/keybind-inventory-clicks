@@ -2,16 +2,16 @@
 	"schemaVersion": 1,
 	"id": "keybind-mod",
 	"version": "${version}",
-	"name": "Keybind Mod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"name": "Keybind Inventory Clicks",
+	"description": "Keybind Inventory Clicks lets you manage your inventory without a mouse. In any container screen (your inventory, chests, crafting tables, furnaces, brewing stands and more), your Attack/Destroy and Use Item/Place Block keybinds act as left and right click.",
 	"authors": [
-		"Me!"
+		"Sophia Cohen-Pelletier"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/scohenpelletier/keybind-inventory-clicks",
+		"sources": "https://github.com/scohenpelletier/keybind-inventory-clicks"
 	},
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"icon": "assets/keybind-mod/icon.png",
 	"environment": "client",
 	"entrypoints": {
