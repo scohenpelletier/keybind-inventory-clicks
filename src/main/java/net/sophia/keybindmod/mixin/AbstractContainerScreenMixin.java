@@ -5,26 +5,33 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.mojang.blaze3d.platform.InputConstants;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenMixin {
+    @Unique private final boolean[] keybindmod$held = new boolean[2]; // [0]=attack, [1]=use
+	@Unique private long keybindmod$lastPressTime;
+	@Unique private int keybindmod$lastPressButton = -1;
+
 	@ModifyVariable(method = {"mouseClicked", "mouseReleased"}, at = @At("HEAD"), argsOnly = true) // get incoming MouseButtonEvent
 	private MouseButtonEvent remapMouseButton(MouseButtonEvent event) {
         Minecraft mc = Minecraft.getInstance();
 
 		// if attack keybind, return left click
         if (mc.options.keyAttack.matchesMouse(event)) {
-            return new MouseButtonEvent(event.x(), event.y(), new MouseButtonInfo(0, event.modifiers()));
+            return new MouseButtonEvent(event.x(), event.y(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, event.modifiers()));
         }
 
 		// if use keybind, return right click
         if (mc.options.keyUse.matchesMouse(event)) {
-            return new MouseButtonEvent(event.x(), event.y(), new MouseButtonInfo(1, event.modifiers()));
+            return new MouseButtonEvent(event.x(), event.y(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, event.modifiers()));
         }
 
         return event;
@@ -32,13 +39,28 @@ public abstract class AbstractContainerScreenMixin {
 
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true) // key pressed
     private void onKeyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        int mappedButton = getMappedButton(event);
-        
-		// create new mouse event using button #
-		if (mappedButton != -1) {
-            MouseButtonEvent syntheticClick = createMouseEvent(mappedButton, event.modifiers());
-            cir.setReturnValue(((AbstractContainerScreen<?>) (Object) this).mouseClicked(syntheticClick, false));
+        int button = getMappedButton(event);
+		if (button == -1) {
+            return;
         }
+
+        // swallow any auto-repeats, so holding down the keybind doesn't spam left-right click
+		if (keybindmod$held[button]) {
+			cir.setReturnValue(true);
+			return;
+		}
+
+		keybindmod$held[button] = true;
+
+        // check to see if this is a double click
+		long now = Util.getMillis();
+		boolean doubleClick = (button == keybindmod$lastPressButton) && (now - keybindmod$lastPressTime < 250L);
+		keybindmod$lastPressTime = now;
+		keybindmod$lastPressButton = button;
+
+        // set return value to the fake mouse click
+		var screen = (AbstractContainerScreen<?>) (Object) this;
+		cir.setReturnValue(screen.mouseClicked(createMouseEvent(button, event.modifiers()), doubleClick));
     }
 
     @Inject(method = "keyReleased", at = @At("HEAD"), cancellable = true) // key pressed 
@@ -47,6 +69,7 @@ public abstract class AbstractContainerScreenMixin {
 
 		// create new mouse event using button #
         if (mappedButton != -1) {
+            keybindmod$held[mappedButton] = false; // you can now press the key again
             MouseButtonEvent syntheticRelease = createMouseEvent(mappedButton, event.modifiers());
             cir.setReturnValue(((AbstractContainerScreen<?>) (Object) this).mouseReleased(syntheticRelease));
         }
@@ -68,11 +91,12 @@ public abstract class AbstractContainerScreenMixin {
     private MouseButtonEvent createMouseEvent(int button, int modifiers) {
         Minecraft mc = Minecraft.getInstance();
 
-		// grab mouse position based on window
+		// grab mouse position based on window, mouse button based on #
         double mouseX = mc.mouseHandler.getScaledXPos(mc.getWindow());
         double mouseY = mc.mouseHandler.getScaledYPos(mc.getWindow());
+        int mouseButton = (button == 0) ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT;
 
-        return new MouseButtonEvent(mouseX, mouseY, new MouseButtonInfo(button, modifiers));
+        return new MouseButtonEvent(mouseX, mouseY, new MouseButtonInfo(mouseButton, modifiers));
     }
 
 }

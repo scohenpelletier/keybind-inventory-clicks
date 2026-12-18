@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom-remap'
 }
 
-version = "${rootProject.version}+1.21.11"
+version = "${providers.gradleProperty('version').get()}+1.21.11"
 group = rootProject.group
 
 base {
@@ -43,6 +43,7 @@ processResources {
         filter { line ->
             line.replace('">=26.1 <=26.4"', '"1.21.11"')
                 .replace('">=25"', '">=21"')
+                .replace('">=0.20.1"', '">=0.18.4"')
         }
     }
 }
