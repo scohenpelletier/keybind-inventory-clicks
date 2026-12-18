@@ -20,8 +20,11 @@ public abstract class AbstractContainerScreenMixin implements KeybindReleaseHand
     @Unique private final boolean[] keybindmod$held = new boolean[2]; // [0]=attack, [1]=use
 	@Unique private long keybindmod$lastPressTime;
 	@Unique private int keybindmod$lastPressButton = -1;
+    @Unique private double lastX = 0;
+	@Unique private double lastY = 0;
 
-	@ModifyVariable(method = {"mouseClicked", "mouseReleased"}, at = @At("HEAD"), argsOnly = true) // get incoming MouseButtonEvent
+
+	@ModifyVariable(method = {"mouseClicked", "mouseReleased", "mouseDragged"}, at = @At("HEAD"), argsOnly = true) // get incoming MouseButtonEvent
 	private MouseButtonEvent remapMouseButton(MouseButtonEvent event) {
         Minecraft mc = Minecraft.getInstance();
 
@@ -103,6 +106,27 @@ public abstract class AbstractContainerScreenMixin implements KeybindReleaseHand
         int mouseButton = (button == 0) ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT;
 
         return new MouseButtonEvent(mouseX, mouseY, new MouseButtonInfo(mouseButton, modifiers));
+    }
+
+    public void mouseMoved(double mx, double my) {
+        double dx = mx - lastX;
+        double dy = my - lastY;
+
+        var screen = (AbstractContainerScreen<?>) (Object) this;
+
+        // if attack keybind is held
+        if (keybindmod$held[0]) {
+		    screen.mouseDragged(createMouseEvent(0, 0), dx, dy);
+
+        // else if it's the use keybind that's held
+        } else if (keybindmod$held[1]) {
+		    screen.mouseDragged(createMouseEvent(1, 0), dx, dy);
+        }
+
+        // update the last position
+        lastX = mx;
+        lastY = my;
+
     }
 
 }

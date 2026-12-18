@@ -20,7 +20,8 @@ public abstract class KeyboardHandlerMixin {
 		if (screen instanceof KeybindReleaseHandler handler && handler.keybindmod$onKeyReleased(event)) {
 			return true; // we handled it as a mouse release
 		}
-        
+
 		return original.call(screen, event); // otherwise, run Minecraft's normal keyReleased
 	}
+
 }
